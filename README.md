@@ -1,9 +1,6 @@
 # Superstore Sales Performance Analysis
 
-<!-- Dashboard screenshot. Save the Power BI screenshot as dashboard.png at the repo root, then replace the placeholder block below with this line: -->
-<!-- ![Sales Performance Dashboard](dashboard.png) -->
-
-> **[Screenshot placeholder]** The dashboard screenshot is not in the repo yet. It belongs at `dashboard.png` in the repo root and goes above this line.
+![Sales Performance Dashboard](dashboard.png)
 
 A Power BI report on the Kaggle Superstore extract, built to answer one question: where does the profit come from, and where is it leaking?
 
@@ -65,7 +62,7 @@ Ten measures, all in a dedicated `_Measures` table so the fact table stays a pur
 | Top 10 Products Sales | `CALCULATE([Total Sales], TOPN(10, ALL(Dim_Products[Product_ID]), [Total Sales], DESC))` |
 | Product Rank | `RANKX(ALLSELECTED(Dim_Products[Sub-Category]), CALCULATE([Total Sales]), , DESC)` |
 
-The report page uses them in four cards (Total Sales, Total Quantity, Profit Margin, Profit_Contribution_%), a line chart of sales by sub-category, a category table, a region donut, a quantity KPI, and a table ranking sub-categories by sales.
+The page itself has four KPI cards (Total Sales, Profit Margin, Profit Contribution, Total Quantity), a Product Performance line chart of sales by sub-category, a Category Rank table, a Market Reach donut of sales by region, and a Rank by Sales chart for the top three sub-categories.
 
 ## What the data says
 
@@ -129,11 +126,13 @@ Cap discretionary discounts at 20% and review every line above it, starting with
 
 ## Known issues
 
-Three things I would fix before calling this finished.
+Four things I would fix before calling this finished.
 
 1. **Duplicate postal code.** Postal code 92024 maps to both San Diego and Encinitas in the source, so the fact query's merge on Postal Code fans out and the fact table ends at 10,033 rows instead of 9,994. That inflates sales by $7,646 and profit by $1,461. The fix is to key `Dim_Location` on postal code and city together. I checked the discount findings with the duplicate removed: every band margin is unchanged, because all 39 duplicated lines are full-price San Diego lines.
-2. **`Product Rank` has a blank argument** in its `RANKX` call, where the value to rank should be `[Total Sales]`. It should read `RANKX(ALLSELECTED(Dim_Products[Sub-Category]), CALCULATE([Total Sales]), [Total Sales], DESC)`.
-3. **No date dimension.** The model does not carry order dates, although the source file has them. Adding a date table would allow the trend analysis that is the obvious next question after "which discounts lose money".
+2. **`Product Rank` relies on an omitted argument.** Its `RANKX` call has a blank where the value to rank should be, so it falls back to the current row context. It still produces the right 1, 2, 3 in the Rank by Sales chart, but passing the value explicitly is clearer and safer: `RANKX(ALLSELECTED(Dim_Products[Sub-Category]), CALCULATE([Total Sales]), [Total Sales], DESC)`.
+3. **The Category Rank table does not rank.** It is titled Category Rank but holds only Category and Total Sales, so it reads as a plain three-row table. Either add a rank measure at category grain or rename the visual.
+4. **The Profit Contribution card reads 1.00.** The measure returns a fraction and has no percentage format string, so the card shows 1.00 where it means 100%. One format string on the measure fixes it.
+5. **No date dimension.** The model does not carry order dates, although the source file has them. Adding a date table would allow the trend analysis that is the obvious next question after "which discounts lose money".
 
 ## Repo contents
 
